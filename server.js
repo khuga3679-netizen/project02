@@ -18,4 +18,4 @@ http.createServer(async (req, res) => {
     console.error(e.cause || e);
     send(502, 'application/json', JSON.stringify({ error: e.message }));
   }
-}).listen(3000, '127.0.0.1', () => console.log('เปิด http://localhost:3000'));
+}).listen(process.env.PORT || 3000, '0.0.0.0', () => console.log('server started'));
