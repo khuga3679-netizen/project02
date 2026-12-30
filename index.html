@@ -94,7 +94,7 @@ async function nabc(path,params,box,line){
  const el=$(box),t=$('tk').value.trim();el.textContent='กำลังดึง…';
  try{
   const res=await fetch(`/nabc/${path}?${new URLSearchParams(params)}`,t?{headers:{'X-API-Token':t}}:{});
-  if(!res.ok)throw new Error('เซิร์ฟเวอร์ตอบรหัส '+res.status);
+  if(!res.ok)throw new Error('เซิร์ฟเวอร์ตอบรหัส '+res.status+' '+(await res.text()).slice(0,200));
   const j=await res.json(),d=Array.isArray(j.data)?j.data:[];
   if(!d.length){el.textContent='ไม่พบข้อมูล ลองเปลี่ยนชื่อสินค้าหรือเดือน';return}
   el.replaceChildren(...d.map(x=>Object.assign(document.createElement('p'),{textContent:line(x)})));
