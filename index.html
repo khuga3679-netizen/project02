@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ที่นาเราปลูกอะไรดี</title>
+<meta name="claude:search" content="แอปช่วยเกษตรกรไทยเลือกพืชปลูก ใช้ GPS หรือเลือกภาค ดิน น้ำ และเดือน แล้วแสดงพืชที่เหมาะ ราคาผลผลิต ฤดูปลูก และค่าเมล็ดพันธุ์ต่อจำนวนไร่">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600&family=Mitr:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef4ee;--card:#fff;--ink:#17301f;--mute:#52685a;--leaf:#1d6b3a;--on:#fff;--rice:#e9b824;--line:#c9d9cc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a13;--card:#18271d;--ink:#e6f1e8;--mute:#a3bbaa;--leaf:#7fd39a;--on:#0f1a13;--line:#2e4536;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a13;--card:#18271d;--ink:#e6f1e8;--mute:#a3bbaa;--leaf:#7fd39a;--on:#0f1a13;--line:#2e4536;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Sarabun,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px}h1,h2{font-family:Mitr,sans-serif;font-weight:500;margin:0}h1{font-size:30px}h2{font-size:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}label{font-size:14px;color:var(--mute)}
+select,input,button{font:inherit;width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--leaf);color:var(--on);border:0;font-weight:600;margin-top:12px}
+:focus-visible{outline:3px solid var(--rice)}
+article{background:var(--card);border-left:8px solid var(--line);border-radius:6px;padding:14px;margin:12px 0}
+article.good{border-color:var(--rice)}p{margin:6px 0}.mute{color:var(--mute);font-size:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}dt{color:var(--mute)}dd{margin:0;font-weight:600}
+</style></head><body><main>
+<h1>ที่นาเราปลูกอะไรดี</h1>
+<p class="mute">ราคา ฤดูปลูก ค่าเมล็ด และพืชที่เหมาะกับที่ดินของคุณ</p>
+<button id="gps">ใช้ตำแหน่ง GPS ของฉัน</button>
+<p id="msg" class="mute" role="status">หรือเลือกภาคเองด้านล่าง</p>
+<div class="grid">
+<label>ภาค<select id="region"><option value="N">เหนือ</option><option value="I">อีสาน</option><option value="C">กลาง/ตะวันตก</option><option value="E">ตะวันออก</option><option value="S">ใต้</option></select></label>
+<label>ดิน<select id="soil"><option value="clay">ดินเหนียว (อุ้มน้ำ)</option><option value="loam" selected>ดินร่วน</option><option value="sand">ดินทราย</option></select></label>
+<label>น้ำ<select id="water"><option value="1">รอฝนอย่างเดียว</option><option value="2">มีบ่อ/บาดาลพอใช้</option><option value="3">มีชลประทาน/น้ำมาก</option></select></label>
+<label>เดือนที่จะปลูก<select id="month"></select></label>
+<label>จำนวนไร่<input id="rai" type="number" min="0" value="5"></label>
+</div>
+<h2>ข้อมูลจาก NABC</h2>
+<div class="grid">
+<label>ชื่อสินค้า<input id="pn" value="ข้าว"></label>
+<label>API Token (ไม่ใส่ = โหมดทดลอง)<input id="tk" type="password" autocomplete="off"></label>
+<label>ปี พ.ศ. (ดัชนี)<input id="yr" type="number" value="2569"></label>
+<label>เดือน (ดัชนี)<input id="mo" type="number" min="1" max="12" value="10"></label>
+</div>
+<button id="load">ดึงข้อมูล</button>
+<article><p><b>ราคารายวัน</b></p><div id="price" role="status">ยังไม่ได้ดึงข้อมูล</div><p><b>ดัชนีผลผลิตรายเดือน (ไม่ใช่ราคา)</b></p><div id="index" role="status">ยังไม่ได้ดึงข้อมูล</div></article>
+<h2>ผลแนะนำ</h2>
+<p id="fb" class="mute" role="status">ใช้ราคาในแอป</p>
+<div id="list"></div>
+<p class="mute">ราคาเป็นข้อมูลคงที่ ไม่อัปเดตเอง: มันสำปะหลัง ข้าวโพด ปาล์ม เป็นราคา พ.ย. 2569 (กระทรวงพาณิชย์) ข้าวเป็นราคาปี 2569 จากข่าวกรมประชาสัมพันธ์ ส่วนราคาถั่วเขียว ค่าเมล็ด และฤดูปลูกเป็นค่าประมาณ ควรเช็กกับร้านและเกษตรอำเภอก่อนลงทุน GPS บอกได้แค่ภาค ไม่ได้ตรวจดินจริง</p>
+</main>
+<script>
+const M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+// name, price, months, seed baht/rai, regions, soils, min water, note
+const C=[
+['ข้าวหอมมะลิ','16,350 บาท/ตัน',[5,6,7,8],450,'NI',['clay','loam'],1,'เมล็ดประมาณ 15 กก./ไร่'],
+['ข้าวเจ้า','9,500 บาท/ตัน',[5,6,7,11,12,1],440,'NCI',['clay','loam'],3,'เมล็ดประมาณ 20 กก./ไร่'],
+['ข้าวโพดเลี้ยงสัตว์','9.08 บาท/กก.',[5,6,11,12],540,'NICE',['loam'],2,'เมล็ดประมาณ 3 กก./ไร่'],
+['มันสำปะหลัง','3.60 บาท/กก.',[3,4,5,10,11],800,'NICE',['loam','sand'],1,'ใช้ท่อนพันธุ์ ไม่ทนน้ำขัง'],
+['ปาล์มน้ำมัน','7.95 บาท/กก.',[5,6,7],3300,'SE',['clay','loam'],2,'ต้นกล้าประมาณ 22 ต้น/ไร่ รอราว 3 ปีจึงได้ผล'],
+['ถั่วเขียว','ประมาณ 25 บาท/กก.',[12,1,2,5,6,8,9],225,'NICE',['loam','sand'],1,'ใช้น้ำน้อย อายุราว 70 วัน ช่วยบำรุงดิน']];
+const $=id=>document.getElementById(id);
+M.forEach((m,i)=>$('month').add(new Option(m,i+1)));
+$('month').value=new Date().getMonth()+1;
+function draw(){
+ const r=$('region').value,s=$('soil').value,w=+$('water').value,m=+$('month').value,rai=Math.max(0,+$('rai').value||0);
+ const rows=C.map(c=>{const bad=[];
+  if(!c[4].includes(r))bad.push('ไม่ค่อยเหมาะกับภาคนี้');
+  if(!c[5].includes(s))bad.push('ดินไม่เหมาะ');
+  if(w<c[6])bad.push('น้ำไม่พอ');
+  if(!c[2].includes(m))bad.push('ไม่ใช่ฤดูปลูก');
+  return {c,bad}}).sort((a,b)=>a.bad.length-b.bad.length);
+ $('list').innerHTML=(rows[0].bad.length?'<p>เงื่อนไขนี้ยังไม่มีพืชที่เหมาะครบทุกข้อ ลองดูเดือนอื่น</p>':'')+rows.map(({c,bad})=>
+ `<article class="${bad.length?'':'good'}"><h2>${c[0]}</h2><p>${bad.length?bad.join(', '):'เหมาะ ปลูกได้ตามเงื่อนไขของคุณ'}</p><dl><dt>ราคาผลผลิต</dt><dd>${c[1]}</dd><dt>ฤดูปลูก</dt><dd>${c[2].map(x=>M[x-1]).join(' ')}</dd><dt>ค่าเมล็ด/พันธุ์</dt><dd>ราว ${(c[3]*rai).toLocaleString()} บาท (${rai} ไร่)</dd></dl><p class="mute">${c[7]}</p></article>`).join('');
+}
+const P=[['N',18.8,99],['N',16.8,100.2],['I',16.4,102.8],['I',15.2,104.8],['I',17.4,102.8],['I',15,102.1],['C',14.4,100.5],['C',15.7,100.1],['C',14,99.5],['E',13.3,101.1],['E',12.6,102.1],['S',10.5,99.2],['S',9.1,99.3],['S',7,100.5],['S',8,98.9]];
+$('gps').onclick=()=>{
+ const fail=()=>$('msg').textContent='เปิด GPS ไม่ได้ กรุณาอนุญาตตำแหน่ง หรือเลือกภาคเอง';
+ if(!navigator.geolocation)return fail();
+ $('msg').textContent='กำลังหาตำแหน่ง…';
+ navigator.geolocation.getCurrentPosition(({coords:{latitude:a,longitude:o}})=>{
+  if(a<5.5||a>20.5||o<97||o>106){$('msg').textContent='ตำแหน่งอยู่นอกประเทศไทย กรุณาเลือกภาคเอง';return}
+  const d=p=>(p[1]-a)**2+(p[2]-o)**2;
+  $('region').value=P.reduce((x,y)=>d(y)<d(x)?y:x)[0];
+  $('msg').textContent=`พิกัด ${a.toFixed(4)}, ${o.toFixed(4)} ใกล้ภาค${$('region').selectedOptions[0].text} (ประมาณ)`;draw();
+ },fail,{timeout:10000});
+};
+document.querySelectorAll('select,input').forEach(e=>e.oninput=draw);
+
+async function nabc(path,params,box,line){
+ const el=$(box),t=$('tk').value.trim();el.textContent='กำลังดึง…';
+ try{
+  const res=await fetch(`/nabc/${path}?${new URLSearchParams(params)}`,t?{headers:{'X-API-Token':t}}:{});
+  if(!res.ok)throw new Error('เซิร์ฟเวอร์ตอบรหัส '+res.status);
+  const j=await res.json(),d=Array.isArray(j.data)?j.data:[];
+  if(!d.length){el.textContent='ไม่พบข้อมูล ลองเปลี่ยนชื่อสินค้าหรือเดือน';return}
+  el.replaceChildren(...d.map(x=>Object.assign(document.createElement('p'),{textContent:line(x)})));
+ }catch(e){el.textContent='ดึงข้อมูลไม่ได้: '+e.message}
+}
+$('load').onclick=()=>{
+ const product_name=$('pn').value.trim();
+ nabc('daily-prices/product',{product_name,limit:10},'price',x=>`${x.date} ${x.product_name}: ${x.price} ${x.unit} (${x.market})`);
+ nabc('production-index-month/product',{year_th:$('yr').value,month:$('mo').value,product_name},'index',x=>`${x.month_name} ${x.year_th} ${x.product_name}: ${x.index_value} (ปีฐาน ${x.base_year})`);
+};
+draw();
+</script><script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAnalytics,isSupported} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+import {getDatabase,ref,onValue} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const app=initializeApp({
+ apiKey:"AIzaSyCZzLAJgIOMsLw6GqYvP14pzz4GCL5lKLY",
+ authDomain:"limezsalt-gallery.firebaseapp.com",
+ databaseURL:"https://limezsalt-gallery-default-rtdb.firebaseio.com",
+ projectId:"limezsalt-gallery",
+ storageBucket:"limezsalt-gallery.firebasestorage.app",
+ messagingSenderId:"473890611660",
+ appId:"1:473890611660:web:f2bcea911f8f4db2733d69",
+ measurementId:"G-VQBBKYK1DQ"
+});
+isSupported().then(ok=>ok&&getAnalytics(app)).catch(()=>{});
+const base=C.map(c=>c[1]),status=document.getElementById('fb');
+onValue(ref(getDatabase(app),'farm/prices'),snap=>{
+ const p=snap.val()||{};
+ C.forEach((c,i)=>c[1]=typeof p[c[0]]==='string'?p[c[0]].replace(/[<>&]/g,''):base[i]);
+ status.textContent=snap.exists()?'ราคาบนการ์ดดึงจาก Firebase (รายการที่ไม่มีใช้ค่าในแอป)':'Firebase ยังไม่มีราคา ใช้ค่าในแอป';
+ draw();
+},e=>status.textContent='อ่าน Firebase ไม่ได้: '+e.message);
+</script>
+</body></html>
