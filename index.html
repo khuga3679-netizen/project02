@@ -38,6 +38,15 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}dt{colo
 </div>
 <button id="load">ดึงข้อมูล</button>
 <article><p><b>ราคารายวัน</b></p><div id="price" role="status">ยังไม่ได้ดึงข้อมูล</div><p><b>ดัชนีผลผลิตรายเดือน (ไม่ใช่ราคา)</b></p><div id="index" role="status">ยังไม่ได้ดึงข้อมูล</div></article>
+<h2>ค้นข้อมูลผลผลิต</h2>
+<div class="grid">
+<label>พืช<input id="cm" value="ข้าว"></label>
+<label>ปี<input id="py" type="number" value="2568"></label>
+<label>รหัสจังหวัด (ไม่ใส่ก็ได้)<input id="pv" inputmode="numeric" placeholder="เช่น 50"></label>
+</div>
+<button id="find">ค้นผลผลิต</button>
+<article><div id="prod" role="status">ยังไม่ได้ค้น</div></article>
+<p id="sb" class="mute" role="status">กำลังเชื่อมต่อ Supabase…</p>
 <h2>ผลแนะนำ</h2>
 <p id="fb" class="mute" role="status">ใช้ราคาในแอป</p>
 <div id="list"></div>
@@ -91,6 +100,11 @@ async function nabc(path,params,box,line){
   el.replaceChildren(...d.map(x=>Object.assign(document.createElement('p'),{textContent:line(x)})));
  }catch(e){el.textContent='ดึงข้อมูลไม่ได้: '+e.message}
 }
+$('find').onclick=()=>{
+ const q={commod:$('cm').value.trim(),year:$('py').value},p=$('pv').value.trim();
+ if(p)q.province_code=p;
+ nabc('production/search',q,'prod',x=>Object.entries(x).map(([k,v])=>`${k}: ${v}`).join(', '));
+};
 $('load').onclick=()=>{
  const product_name=$('pn').value.trim();
  nabc('daily-prices/product',{product_name,limit:10},'price',x=>`${x.date} ${x.product_name}: ${x.price} ${x.unit} (${x.market})`);
@@ -119,5 +133,17 @@ onValue(ref(getDatabase(app),'farm/prices'),snap=>{
  status.textContent=snap.exists()?'ราคาบนการ์ดดึงจาก Firebase (รายการที่ไม่มีใช้ค่าในแอป)':'Firebase ยังไม่มีราคา ใช้ค่าในแอป';
  draw();
 },e=>status.textContent='อ่าน Firebase ไม่ได้: '+e.message);
+</script>
+<script>
+(async()=>{
+ const el=document.getElementById('sb');
+ try{
+  const res=await fetch('https://pcqacagxyhaskdnmgzza.supabase.co/rest/v1/todos?select=title&limit=1',
+   {headers:{apikey:'sb_publishable_UqUHHSvWYQvUcG1JIn3LHw_6N_hFO60'}});
+  const d=await res.json();
+  if(!res.ok)throw new Error(d.message||res.status);
+  el.textContent=d.length?'Supabase เชื่อมแล้ว: '+d[0].title:'Supabase เชื่อมแล้ว แต่ยังไม่มีข้อมูล';
+ }catch(e){el.textContent='Supabase: '+e.message}
+})();
 </script>
 </body></html>
